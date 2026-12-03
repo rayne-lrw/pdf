@@ -268,6 +268,10 @@ function parseRange(text, total) {
       const start = /^\d+$/.test(a) ? +a : (a === "" ? 1 : null);
       const end = /^\d+$/.test(b) ? +b : (b === "" ? total : null);
       if (start === null || end === null) throw new Error(`「${part}」格式不正確`);
+      // 先檢查範圍再展開，避免像「1-999999999」這種輸入產生巨大陣列卡住頁面
+      const out = (n) => n < 1 || n > total;
+      if (out(start)) throw new Error(`第 ${start} 頁超出範圍（這個檔案共 ${total} 頁）`);
+      if (out(end)) throw new Error(`第 ${end > total ? total + 1 : 0} 頁超出範圍（這個檔案共 ${total} 頁）`);
       const step = end >= start ? 1 : -1;
       nums = [];
       for (let n = start; step > 0 ? n <= end : n >= end; n += step) nums.push(n);
@@ -1350,11 +1354,6 @@ $("pvBm").addEventListener("keydown", (e) => {
 });
 $("pvBm").addEventListener("blur", () => { if (commitPvBm()) render(); });
 window.addEventListener("beforeunload", (e) => { if (items.length) { e.preventDefault(); e.returnValue = ""; } });
-
-// 測試用
-window.__pdfm = { get items() { return items; }, set items(v) { items = v; }, get pv() { return pv; }, set pv(v) { pv = v; },
-  get selected() { return selected; }, addFiles, render, splitHere, editCell, commitEdit, duplicate, rotate, selectAll, flip,
-  buildMerged, goToPage, confirmBookmarks, loadOutline, itemMarks, parseCsv, allMarks, parseRange, formatRange, sortByName, selectOnly, get editing() { return editing; } };
 render();
 </script>
 </body>
